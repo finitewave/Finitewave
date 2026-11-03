@@ -369,6 +369,8 @@ def wrap_mlx_func(ops, start_with="calc_", exclude_funcs=["calc_where"]):
     glb_funcs = {"mx": mx,
                  "log": mx.log,
                  "exp": mx.exp,
+                 "acos": mx.arccos,
+                 "cos": mx.cos,
                  "sqrt": mx.sqrt,
                  "abs": mx.abs,
                  "tanh": mx.tanh,

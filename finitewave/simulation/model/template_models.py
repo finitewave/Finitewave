@@ -71,6 +71,15 @@ class LuoRudy91(CardiacModel):
         ops = load_ops("luo_rudy_91")
         initialize_from_template_model_ops(self, ops)
 
+class LuoRudy94(CardiacModel):
+    """
+    Luo-Rudy 1994 model for cardiac electrophysiology.
+    """
+    def __init__(self):
+        super().__init__()
+        ops = load_ops("luo_rudy_94")
+        initialize_from_template_model_ops(self, ops)
+
 
 class MitchellSchaeffer(CardiacModel):
     """

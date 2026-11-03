@@ -371,6 +371,8 @@ def wrap_jax_func(ops, start_with="calc_", exclude_funcs=["calc_where"]):
     glb_funcs = {"jax": jax,
                  "log": jnp.log,
                  "exp": jnp.exp,
+                 "acos": jnp.arccos,
+                 "cos": jnp.cos,
                  "sqrt": jnp.sqrt,
                  "abs": jnp.abs,
                  "tanh": jnp.tanh,

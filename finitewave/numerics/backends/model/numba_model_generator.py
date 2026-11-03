@@ -485,6 +485,8 @@ def wrap_numba_func(ops, start_with="calc_", exclude_funcs=["calc_where"]):
                  "np": np,
                  "log": np.log,
                  "exp": np.exp,
+                 "acos": np.arccos,
+                 "cos": np.cos,
                  "sqrt": np.sqrt}
     
     glb_funcs["calc_where"] = njit(cache=True)(calc_where)

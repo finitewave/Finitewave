@@ -8,6 +8,7 @@ from .template_models import (
     Courtemanche,
     FentonKarma,
     LuoRudy91,
+    LuoRudy94,
     MitchellSchaeffer,
     TenTusscherPanfilov2006,
     initialize_from_template_model_ops
