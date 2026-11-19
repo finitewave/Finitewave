@@ -44,7 +44,7 @@ class Observer:
         expr = self.check_expr(self.expr, target)
         extra_args = self.check_args(self.expr_args, state_vars, target)
         
-        kernel_args = self.kernel_args if self.kernel_args is not None else []
+        kernel_args = list(self.kernel_args) if self.kernel_args is not None else []
         kernel_args += [target]
         return target, expr, extra_args, set(kernel_args)
 

@@ -1,17 +1,17 @@
-from .artifact import KernelArtifact
-from .loop_scheme import LoopKernelScheme
-from .model_analyzer import ModelAnalyzer
+from .kernel_generator import KernelGenerator
+from .model_kernel import ModelKernel
 from .observer import ObserverSpec
-from .scheme import KernelScheme
-from .spec import KernelSpec
-from .vectorized_scheme import VectorizedKernelScheme
+from .generators import (
+    LoopKernelGenerator,
+    SingleCellKernelGenerator,
+    VectorizedKernelGenerator,
+)
 
 __all__ = [
-    "KernelArtifact",
-    "KernelScheme",
-    "KernelSpec",
-    "LoopKernelScheme",
-    "ModelAnalyzer",
+    "KernelGenerator",
+    "LoopKernelGenerator",
+    "ModelKernel",
     "ObserverSpec",
-    "VectorizedKernelScheme",
+    "SingleCellKernelGenerator",
+    "VectorizedKernelGenerator",
 ]

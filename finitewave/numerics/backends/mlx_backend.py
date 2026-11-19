@@ -17,11 +17,16 @@ def _check_mlx_installed():
 
 class MlxBackend(Backend):
     def __init__(self):
-        super().__init__()
         _check_mlx_installed()
+        from finitewave.core.kernel import VectorizedKernelGenerator
+        from .context import MLXContext
+
+        super().__init__(
+            context=MLXContext(),
+            kernel_generator=VectorizedKernelGenerator(),
+        )
         import mlx.core as mx
         from .linalg import mlx_linalg
-        from .model.mlx_model_generator import MLXModelGenerator
 
         self.name = "mlx"
         self.lib = mx
@@ -30,7 +35,6 @@ class MlxBackend(Backend):
         self.sparse_support = False    # MLX does not support sparse matrices
         self.gpu_support = True
         self.linalg = mlx_linalg
-        self.model_generator = MLXModelGenerator()
 
     def config(self, device=None, float_dtype=None, sync_step=1):
         """

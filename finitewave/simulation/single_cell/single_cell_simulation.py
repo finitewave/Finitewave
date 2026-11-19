@@ -1,9 +1,8 @@
 import numpy as np
 
-from finitewave.numerics.backends.model.numba_single_cell_generator import (
-    NumbaSingleCellGenerator,
-)
-from .stimulation import SingleCellStimulation
+from finitewave.core.kernel import SingleCellKernelGenerator
+from finitewave.numerics.backends.context import NumbaContext
+from .single_cell_stimulation import SingleCellStimulation
 
 
 class SingleCellSimulation:
@@ -16,8 +15,11 @@ class SingleCellSimulation:
         if self.stimulation.dt != dt:
             raise ValueError("Simulation and stimulation must use the same dt.")
 
-        # Backend selection will be moved here with the backend refactor.
-        self.kernel_generator = NumbaSingleCellGenerator()
+        # Backend selection can be exposed later without changing the kernel
+        # generator used by single-cell simulations.
+        self.context = NumbaContext()
+        self.kernel_generator = SingleCellKernelGenerator()
+        self.kernel = None
 
     def add_stimulation(self, n_beats, cycle_length, current, duration):
         self.stimulation.add_stimulation(
@@ -48,11 +50,14 @@ class SingleCellSimulation:
         if stim_current.size == 0:
             raise ValueError("Add single-cell stimulation before running.")
 
-        self.kernel_generator.history = history
-        kernel, kernel_args_order = self.kernel_generator.generate_model_kernel(
-            self.model
+        self.kernel_generator = SingleCellKernelGenerator(
+            history=history,
         )
-        kernel_args = self._collect_kernel_args(kernel_args_order)
+        self.kernel = self.kernel_generator.generate(self.model)
+        function = self.context.compile(self.kernel)
+        kernel_args = self._collect_kernel_args(
+            self.kernel.argument_names
+        )
         initial_voltage = self.model.init_u
 
         if history:
@@ -62,7 +67,7 @@ class SingleCellSimulation:
             self.u_history[0] = initial_voltage
             kernel_args = [self.u_history] + kernel_args
 
-        state_values = kernel(
+        state_values = function(
             stim_current,
             self.dt,
             initial_voltage,

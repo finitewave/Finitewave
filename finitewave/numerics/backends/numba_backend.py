@@ -5,10 +5,15 @@ from finitewave.core.backend.backend import Backend
 
 class NumbaBackend(Backend):
     def __init__(self):
-        super().__init__()
+        from finitewave.core.kernel import LoopKernelGenerator
+        from .context import NumbaContext
+
+        super().__init__(
+            context=NumbaContext(),
+            kernel_generator=LoopKernelGenerator(),
+        )
         import numpy as np
         from .linalg import numba_linalg
-        from .model.numba_model_generator import NumbaModelGenerator
         self.name = "numba"
         self.lib = np
         self.float_dtype = np.float64
@@ -16,7 +21,6 @@ class NumbaBackend(Backend):
         self.sparse_support = True
         self.gpu_support = False
         self.linalg = numba_linalg
-        self.model_generator = NumbaModelGenerator()
 
     def config(self, device=None, float_dtype=None, num_of_threads=None):
         """

@@ -70,6 +70,30 @@ class CardiacSimulation(Simulation):
 
         super().initialize()
 
+    def build_model_kernel(self):
+        """Build inspectable model-kernel source without initializing or running."""
+        if self.cardiac_model is None:
+            raise ValueError("cardiac_model must be set before building a kernel.")
+
+        kernel = self.backend.build_model_kernel(self.cardiac_model)
+        self.cardiac_model.kernel = kernel
+        self.cardiac_model.kernel_arg_names = list(kernel.argument_names)
+        return kernel
+
+    def compile_model_kernel(self, **backend_options):
+        # options format?
+        """Compile a previously built model kernel without starting simulation."""
+        if self.cardiac_model is None:
+            raise ValueError("cardiac_model must be set before compiling a kernel.")
+
+        self.backend.config(**backend_options)
+
+        kernel = self.cardiac_model.kernel
+        if kernel is None:
+            kernel = self.build_model_kernel()
+
+        return self.backend.compile_model_kernel(kernel)
+
     def run(self, initialize=True, prog_bar=True, **backend_options):
         """Run the simulation loop.
 

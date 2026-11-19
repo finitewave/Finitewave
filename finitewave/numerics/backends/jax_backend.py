@@ -38,12 +38,17 @@ def _jax_jit(func):
 
 class JAXBackend(Backend):
     def __init__(self):
-        super().__init__()
         _check_jax_installed()
+        from finitewave.core.kernel import VectorizedKernelGenerator
+        from .context import JAXContext
+
+        super().__init__(
+            context=JAXContext(),
+            kernel_generator=VectorizedKernelGenerator(),
+        )
         import jax
         import jax.numpy as jnp
         from .linalg import jax_linalg
-        from .model.jax_model_generator import JAXModelGenerator
 
         self.name = "jax"
         self.lib = jnp
@@ -52,7 +57,6 @@ class JAXBackend(Backend):
         self.sparse_support = False    # JAX does not support sparse matrices
         self.gpu_support = True        # possible if a specific package is installed (jaxlib with CUDA support)
         self.linalg = jax_linalg
-        self.model_generator = JAXModelGenerator()
 
     def config(self, device=None, float_dtype=None, *args, **kwargs):
         """

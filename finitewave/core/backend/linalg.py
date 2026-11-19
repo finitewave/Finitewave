@@ -31,6 +31,9 @@ def select_explicit_solver(x, active_indexes):
 
 def explicit_step(A_x, x, A_y, y, active_mask, out):
     """Compute one explicit update, ``out = A_x @ x + A_y @ y``.
+    
+    In terms of the model:
+    u_new = A_state @ u_old + A_reaction @ reaction_term
 
     Parameters
     ----------

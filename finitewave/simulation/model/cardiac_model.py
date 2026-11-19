@@ -23,9 +23,8 @@ class CardiacModel(ComputationalModel):
         by the compact model arrays.
     backend : Backend
         Computational backend selected by the simulation.
-    model_kernel : callable
-        Backend-generated kernel that evaluates the reaction model and updates
-        state variables.
+    kernel : ModelKernel
+        Generated source and executable forms of the reaction kernel.
     model_kernel_arg_names : list of str
         Names of model variables and parameters passed to ``model_kernel``.
     model_kernel_args : list
@@ -41,6 +40,7 @@ class CardiacModel(ComputationalModel):
 
         self.model_kernel_args = []
         self.model_kernel_arg_names = []
+        self.kernel = None
         self.observers = []
 
     def __getattr__(self, name):
@@ -94,6 +94,10 @@ class CardiacModel(ComputationalModel):
         if (name in state_pars):
             np_value = np.asarray(value)
 
+            # A parameter can change between scalar and spatial forms, which
+            # changes the generated kernel signature.
+            self.__dict__["kernel"] = None
+
             if np_value.size == 1:
                 self.__dict__[f"_{name}"] = np_value.item()
 
@@ -124,7 +128,10 @@ class CardiacModel(ComputationalModel):
         self.simulation = simulation
         self.wrap_indexes()
         self.wrap_arrays()
-        self.generate_model_kernel()
+        if self.kernel is None:
+            self.build_model_kernel()
+        if not self.kernel.is_compiled:
+            self.compile_model_kernel()
         self.collect_kernel_args()
 
     def run(self):
@@ -135,7 +142,7 @@ class CardiacModel(ComputationalModel):
         dt = self.simulation.dt * self.step
         # dt = self.simulation.dt
 
-        res = self.model_kernel(
+        res = self.kernel.function(
             dt,
             self.myo_indexes,
             self._rhs,
@@ -237,9 +244,24 @@ class CardiacModel(ComputationalModel):
         return model_kernel_args
 
     def generate_model_kernel(self):
-        """Generate the backend-specific reaction kernel."""
-        self.model_kernel, self.kernel_arg_names = (
-            self.simulation.backend.model_generator.generate_model_kernel(self)
+        """Build and compile the reaction kernel."""
+        self.build_model_kernel()
+        self.compile_model_kernel()
+
+    def build_model_kernel(self):
+        """Generate inspectable kernel source without compiling it."""
+        backend = self.simulation.backend
+        self.kernel = backend.build_model_kernel(self)
+        self.kernel_arg_names = list(self.kernel.argument_names)
+        return self.kernel
+
+    def compile_model_kernel(self):
+        """Compile the current model kernel for the selected backend."""
+        if self.kernel is None:
+            self.build_model_kernel()
+
+        return self.simulation.backend.compile_model_kernel(
+            self.kernel
         )
     
     def _reset_state_variables(self, new_values):

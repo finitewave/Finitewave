@@ -19,6 +19,9 @@ class ElementType:
 
     @staticmethod
     def select_reference_element(name, order=1):
+        # A day may come when quadratic elements are implemented,
+        # but it is not this day.
+        # — Aragorn the Linear
         """
         Selects the appropriate reference element class based on the element type.
 

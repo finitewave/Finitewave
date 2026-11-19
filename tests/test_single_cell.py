@@ -51,3 +51,18 @@ def test_single_cell_simulation_rejects_mismatched_time_steps():
             dt=0.1,
             stimulation=stimulation,
         )
+
+
+def test_single_cell_simulation_runs_through_model_kernel():
+    simulation = fw.SingleCellSimulation(
+        model=fw.AlievPanfilov(),
+        dt=0.1,
+    )
+    simulation.stimulation.stim_current = [1.0, 0.0, 0.0]
+
+    state = simulation.run(history=True)
+
+    assert simulation.kernel.is_compiled
+    assert set(state) == set(simulation.model.state_vars)
+    assert simulation.u_history.shape == (3,)
+    assert np.isfinite(simulation.u_history).all()

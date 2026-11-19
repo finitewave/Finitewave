@@ -1,8 +1,9 @@
 
 
 class Backend:
-    def __init__(self):
+    def __init__(self, context=None, kernel_generator=None):
         import numpy as np
+
         self.name = "numpy"
         self.lib = np
         self._float_dtype = np.float64
@@ -10,8 +11,21 @@ class Backend:
         self.sparse_support = True
         self.gpu_support = False
         self.linalg = None
-        self.model_generator = None
+        self.context = context
+        self.kernel_generator = kernel_generator
         self.sync_step = 1
+
+    def build_model_kernel(self, model):
+        """Generate an inspectable model kernel without compiling it."""
+        if self.kernel_generator is None:
+            raise RuntimeError("Backend has no kernel generator configured.")
+        return self.kernel_generator.generate(model)
+
+    def compile_model_kernel(self, kernel):
+        """Compile a generated model kernel in this backend context."""
+        if self.context is None:
+            raise RuntimeError("Backend has no execution context configured.")
+        return self.context.compile(kernel)
 
     @property
     def float_dtype(self):
@@ -53,7 +67,6 @@ class Backend:
         """
         Wraps an array into the backend's array type if it is not already.
         """
-        # If the array is boolean wrap is as boolean
         wraped_arr = self.lib.asarray(arr, dtype=self.float_dtype)
         if wraped_arr.size == 1:
             return arr
