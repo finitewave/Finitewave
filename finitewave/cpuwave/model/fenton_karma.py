@@ -100,8 +100,10 @@ class FentonKarma(CardiacModel):
         Time constant for depolarization (fast inward current).
     tau_si : float
         Time constant for the slow inward (calcium-like) current.
-    tau_v_m : float
-        Time constant for inactivation gate v (membrane below threshold).
+    tau_v1_m : float
+        Time constant for inactivation gate `v` between u_v and u_c.
+    tau_v2_m : float
+        Time constant for inactivation gate `v` below u_v.
     tau_v_p : float
         Time constant for recovery gate v (above threshold).
     tau_w_m : float
@@ -112,6 +114,8 @@ class FentonKarma(CardiacModel):
         Steepness parameter for the slow inward current.
     u_c : float
         Activation threshold for recovery dynamics.
+    u_v : float
+        Reactivation threshold for the fast inward current.
     uc_si : float
         Activation threshold for the slow inward current.
     
