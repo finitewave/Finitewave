@@ -178,17 +178,12 @@ class FentonKarma(CardiacModel):
         Stencil
             The stencil object to use for diffusion computations.
         """
-        if cardiac_tissue.fibers is None:
-            if cardiac_tissue.dimensions == 2:
-                return IsotropicStencil2D()
-            elif cardiac_tissue.dimensions == 3:
-                return IsotropicStencil3D()
-            else:
-                raise ValueError("Unsupported number of dimensions")
-        else:
-            if cardiac_tissue.dimensions == 2:
-                return AsymmetricStencil2D()
-            elif cardiac_tissue.dimensions == 3:
-                return AsymmetricStencil3D()
-            else:
-                raise ValueError("Unsupported number of dimensions")
+        has_fibers = cardiac_tissue.fibers is not None
+
+        if cardiac_tissue.dimensions == 2:
+            return AsymmetricStencil2D() if has_fibers else IsotropicStencil2D()
+
+        if cardiac_tissue.dimensions == 3:
+            return AsymmetricStencil3D() if has_fibers else IsotropicStencil3D()
+
+        raise ValueError("Unsupported number of dimensions")
