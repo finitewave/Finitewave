@@ -1,25 +1,11 @@
-import math
-import numpy as np
-
 from finitewave.core.model.cardiac_model import CardiacModel
 from finitewave.core.model.ionic_kernel_generator import IonicKernelGenerator
-
-from finitewave.cpuwave.stencil.sten2D.asymmetric_stencil_2d import (
-    AsymmetricStencil2D
-)
-from finitewave.cpuwave.stencil.sten2D.isotropic_stencil_2d import (
-    IsotropicStencil2D
-)
-from finitewave.cpuwave.stencil.sten3D.asymmetric_stencil_3d import (
-    AsymmetricStencil3D
-)
-from finitewave.cpuwave.stencil.sten3D.isotropic_stencil_3d import (
-    IsotropicStencil3D
-)
-
-from finitewave.cpuwave.model._registry import load_ops, wrap_calc
 from finitewave.cpuwave.model._kernel_builder import build_kernel
-
+from finitewave.cpuwave.model._registry import load_ops, wrap_calc
+from finitewave.cpuwave.stencil.sten2D.asymmetric_stencil_2d import AsymmetricStencil2D
+from finitewave.cpuwave.stencil.sten2D.isotropic_stencil_2d import IsotropicStencil2D
+from finitewave.cpuwave.stencil.sten3D.asymmetric_stencil_3d import AsymmetricStencil3D
+from finitewave.cpuwave.stencil.sten3D.isotropic_stencil_3d import IsotropicStencil3D
 
 try:
     ops = load_ops("fenton_karma")
@@ -34,31 +20,27 @@ except KeyError as e:
 class FentonKarmaKernel(IonicKernelGenerator):
     def __init__(self):
         super().__init__()
-        self.args_order = [
-            "u", "v", "w", "tau_d", "tau_o", "tau_r", "tau_si", "tau_v_m", "tau_v_p",
-            "tau_w_m", "tau_w_p", "k", "u_c", "uc_si"
-        ]
+        self.args_order = ["u", "v", "w", "tau_d", "tau_o", "tau_r", "tau_si", "tau_v_m", "tau_v_p", "tau_w_m", "tau_w_p", "k", "u_c", "uc_si"]
 
     def generate_body(self) -> str:
         model = {var: self._indexing(var) for var in (self.arrays + self.scalars)}
         u_new = f"u_new{self._raw_indexing()}"
-        
-        return f"""\
-        J_fi = calc_Jfi({model['u']}, {model['v']}, 
-                            {model['u_c']}, {model['tau_d']})
-        J_so = calc_Jso({model['u']}, {model['u_c']},
-                            {model['tau_o']}, {model['tau_r']})
-        J_si = calc_Jsi({model['u']}, {model['w']},
-                            {model['k']}, {model['uc_si']}, {model['tau_si']})
+
+        return f"""
+        J_fi = calc_Jfi({model["u"]}, {model["v"]}, 
+                            {model["u_c"]}, {model["tau_d"]})
+        J_so = calc_Jso({model["u"]}, {model["u_c"]},
+                            {model["tau_o"]}, {model["tau_r"]})
+        J_si = calc_Jsi({model["u"]}, {model["w"]},
+                            {model["k"]}, {model["uc_si"]}, {model["tau_si"]})
 
         {u_new} += dt * calc_rhs(J_fi, J_so, J_si)
 
-        {model['v']} += dt * calc_dv({model['v']} , {model['u']} , 
-                                          {model['u_c']} , {model['tau_v_m']} , {model['tau_v_p']} )
-        {model['w']}  += dt * calc_dw({model['w']} , {model['u']} , 
-                                          {model['u_c']} , {model['tau_w_m']} , {model['tau_w_p']})
-
-"""
+        {model["v"]} += dt * calc_dv({model["v"]} , {model["u"]} , 
+            {model["u_c"]} , {model["tau_v_m"]} , {model["tau_v_p"]} )
+        {model["w"]}  += dt * calc_dw({model["w"]} , {model["u"]} , 
+            {model["u_c"]} , {model["tau_w_m"]} , {model["tau_w_p"]})
+        """
 
 
 class FentonKarma(CardiacModel):
@@ -66,12 +48,13 @@ class FentonKarma(CardiacModel):
     Implementation of the Fenton-Karma model of cardiac electrophysiology.
 
     The Fenton-Karma model is a minimal three-variable model designed to reproduce
-    essential features of human ventricular action potentials, including restitution, 
-    conduction velocity dynamics, and spiral wave behavior. It captures the interaction 
-    between fast depolarization, slow repolarization, and calcium-mediated effects 
+    essential features of human ventricular action potentials, including restitution,
+    conduction velocity dynamics, and spiral wave behavior. It captures the interaction
+    between fast depolarization, slow repolarization, and calcium-mediated effects
     through simplified phenomenological equations.
 
-    This implementation corresponds to the MLR-I parameter set described in the original paper
+    This implementation corresponds to the MLR-I parameter set described in the paper
+    (see https://doi.org/10.1063/1.166311)
     and supports isotropic and anisotropic tissue simulations with diffusion.
 
     Attributes
@@ -89,7 +72,7 @@ class FentonKarma(CardiacModel):
         Fast recovery variable, representing sodium channel inactivation.
     w : np.ndarray
         Slow recovery variable, representing calcium channel dynamics.
-    
+
     Model Parameters
     ----------------
     tau_r : float
@@ -100,8 +83,10 @@ class FentonKarma(CardiacModel):
         Time constant for depolarization (fast inward current).
     tau_si : float
         Time constant for the slow inward (calcium-like) current.
-    tau_v_m : float
-        Time constant for inactivation gate v (membrane below threshold).
+    tau_v1_m : float
+        Time constant for inactivation gate `v` between u_v and u_c.
+    tau_v2_m : float
+        Time constant for inactivation gate `v` below u_v.
     tau_v_p : float
         Time constant for recovery gate v (above threshold).
     tau_w_m : float
@@ -112,17 +97,19 @@ class FentonKarma(CardiacModel):
         Steepness parameter for the slow inward current.
     u_c : float
         Activation threshold for recovery dynamics.
+    u_v : float
+        Reactivation threshold for the fast inward current.
     uc_si : float
         Activation threshold for the slow inward current.
-    
+
     Paper
     -----
     Fenton, F., & Karma, A. (1998).
-    Vortex dynamics in three-dimensional continuous myocardium 
+    Vortex dynamics in three-dimensional continuous myocardium
     with fiber rotation: Filament instability and fibrillation.
     Chaos, 8(1), 20-47.
     https://doi.org/10.1063/1.166311
-            
+
     """
 
     def __init__(self):
@@ -131,7 +118,7 @@ class FentonKarma(CardiacModel):
         """
         super().__init__()
         self.D_model = 0.1
-        self.npfloat    = 'float64'
+        self.npfloat = "float64"
 
         self._initialize_variables_and_parameters(ops)
 
@@ -142,14 +129,14 @@ class FentonKarma(CardiacModel):
         super().initialize()
 
         gen = self._initialize_kernel(FentonKarmaKernel)
-        
+
         glb = {
-            "calc_dv": jit_ops["calc_dv"], 
+            "calc_dv": jit_ops["calc_dv"],
             "calc_dw": jit_ops["calc_dw"],
             "calc_Jfi": jit_ops["calc_Jfi"],
             "calc_Jso": jit_ops["calc_Jso"],
             "calc_Jsi": jit_ops["calc_Jsi"],
-            "calc_rhs": jit_ops["calc_rhs"]
+            "calc_rhs": jit_ops["calc_rhs"],
         }
 
         self._kernel, _ = build_kernel(
@@ -160,7 +147,7 @@ class FentonKarma(CardiacModel):
         )
 
         self._buffs = self._form_and_verify_observers()
-        
+
     def run_ionic_kernel(self):
         """
         Executes the ionic kernel for the Fenton-Karma model.
@@ -191,19 +178,12 @@ class FentonKarma(CardiacModel):
         Stencil
             The stencil object to use for diffusion computations.
         """
-        if cardiac_tissue.fibers is None:
-            if cardiac_tissue.dimensions == 2:
-                return IsotropicStencil2D()
-            elif cardiac_tissue.dimensions == 3:
-                return IsotropicStencil3D()
-            else:
-                raise ValueError("Unsupported number of dimensions")
-        else:
-            if cardiac_tissue.dimensions == 2:
-                return AsymmetricStencil2D()
-            elif cardiac_tissue.dimensions == 3:
-                return AsymmetricStencil3D()
-            else:
-                raise ValueError("Unsupported number of dimensions")
+        has_fibers = cardiac_tissue.fibers is not None
 
+        if cardiac_tissue.dimensions == 2:
+            return AsymmetricStencil2D() if has_fibers else IsotropicStencil2D()
 
+        if cardiac_tissue.dimensions == 3:
+            return AsymmetricStencil3D() if has_fibers else IsotropicStencil3D()
+
+        raise ValueError("Unsupported number of dimensions")
